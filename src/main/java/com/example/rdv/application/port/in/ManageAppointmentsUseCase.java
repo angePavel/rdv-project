@@ -9,7 +9,7 @@ public interface ManageAppointmentsUseCase {
 
     Appointment book(BookAppointmentCommand command);
 
-    Appointment cancel(UUID appointmentId);
+    Appointment cancel(CancelAppointmentCommand command);
 
     Appointment reschedule(RescheduleAppointmentCommand command);
 
@@ -21,10 +21,19 @@ public interface ManageAppointmentsUseCase {
     ) {
     }
 
+    record CancelAppointmentCommand(
+            UUID appointmentId,
+            UUID actorId,
+            boolean admin
+    ) {
+    }
+
     record RescheduleAppointmentCommand(
             UUID appointmentId,
             LocalDateTime startsAt,
-            LocalDateTime endsAt
+            LocalDateTime endsAt,
+            UUID actorId,
+            boolean admin
     ) {
     }
 }

@@ -39,6 +39,27 @@ app:
   kafka:
     topics:
       appointments: appointments.events
+  security:
+    jwt-secret: ${APP_JWT_SECRET:change-me-change-me-change-me-change-me-1234567890}
+    jwt-expiration-minutes: 15
+    refresh-token-expiration-minutes: 10080
+    allowed-origins:
+      - http://localhost:3000
+      - http://localhost:4200
+      - http://localhost:5173
+    users:
+      - username: patient1
+        password: patient123
+        user-id: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+        role: PATIENT
+      - username: patient2
+        password: patient456
+        user-id: dddddddd-dddd-dddd-dddd-dddddddddddd
+        role: PATIENT
+      - username: admin1
+        password: admin123
+        user-id: cccccccc-cccc-cccc-cccc-cccccccccccc
+        role: ADMIN
 
 logging:
   level:

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -83,7 +84,29 @@ class AppointmentServiceTest {
     }
 
     @Test
-    void shouldCancelAppointment() {
+    void shouldCancelAppointmentWhenActorOwnsIt() {
+        UUID appointmentId = UUID.randomUUID();
+        UUID patientId = UUID.randomUUID();
+        Appointment existing = new Appointment(
+                appointmentId,
+                patientId,
+                UUID.randomUUID(),
+                LocalDateTime.now().plusDays(1),
+                LocalDateTime.now().plusDays(1).plusMinutes(30),
+                AppointmentStatus.SCHEDULED
+        );
+
+        when(appointmentRepositoryPort.findById(appointmentId)).thenReturn(Optional.of(existing));
+        when(appointmentRepositoryPort.save(any(Appointment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Appointment cancelled = appointmentService.cancel(new ManageAppointmentsUseCase.CancelAppointmentCommand(appointmentId, patientId, false));
+
+        assertThat(cancelled.status()).isEqualTo(AppointmentStatus.CANCELLED);
+        verify(appointmentEventPublisher).publishCancelled(cancelled);
+    }
+
+    @Test
+    void shouldRejectCancelWhenActorDoesNotOwnAppointment() {
         UUID appointmentId = UUID.randomUUID();
         Appointment existing = new Appointment(
                 appointmentId,
@@ -95,11 +118,12 @@ class AppointmentServiceTest {
         );
 
         when(appointmentRepositoryPort.findById(appointmentId)).thenReturn(Optional.of(existing));
-        when(appointmentRepositoryPort.save(any(Appointment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Appointment cancelled = appointmentService.cancel(appointmentId);
+        assertThatThrownBy(() -> appointmentService.cancel(new ManageAppointmentsUseCase.CancelAppointmentCommand(appointmentId, UUID.randomUUID(), false)))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("autre patient");
 
-        assertThat(cancelled.status()).isEqualTo(AppointmentStatus.CANCELLED);
-        verify(appointmentEventPublisher).publishCancelled(cancelled);
+        verify(appointmentRepositoryPort, never()).save(any());
+        verify(appointmentEventPublisher, never()).publishCancelled(any());
     }
 }

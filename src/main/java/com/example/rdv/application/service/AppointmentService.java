@@ -10,6 +10,7 @@ import com.example.rdv.domain.model.Appointment;
 import com.example.rdv.domain.model.AppointmentStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -55,9 +56,10 @@ public class AppointmentService implements ManageAppointmentsUseCase {
     }
 
     @Override
-    public Appointment cancel(UUID appointmentId) {
-        log.info("Cancelling appointment appointmentId={}", appointmentId);
-        Appointment appointment = getById(appointmentId);
+    public Appointment cancel(CancelAppointmentCommand command) {
+        log.info("Cancelling appointment appointmentId={} actorId={} admin={}", command.appointmentId(), command.actorId(), command.admin());
+        Appointment appointment = getById(command.appointmentId());
+        assertCanManageAppointment(command.actorId(), command.admin(), appointment);
         Appointment cancelled = appointment.cancel();
         Appointment saved = appointmentRepositoryPort.save(cancelled);
         log.info("Appointment cancelled appointmentId={}", saved.id());
@@ -67,9 +69,10 @@ public class AppointmentService implements ManageAppointmentsUseCase {
 
     @Override
     public Appointment reschedule(RescheduleAppointmentCommand command) {
-        log.info("Rescheduling appointment appointmentId={} newStartsAt={} newEndsAt={}",
-                command.appointmentId(), command.startsAt(), command.endsAt());
+        log.info("Rescheduling appointment appointmentId={} actorId={} admin={} newStartsAt={} newEndsAt={}",
+                command.appointmentId(), command.actorId(), command.admin(), command.startsAt(), command.endsAt());
         Appointment existing = getById(command.appointmentId());
+        assertCanManageAppointment(command.actorId(), command.admin(), existing);
         assertNoOverlap(existing.id(), existing.professionalId(), command.startsAt(), command.endsAt());
         Appointment rescheduled = existing.reschedule(command.startsAt(), command.endsAt());
         Appointment saved = appointmentRepositoryPort.save(rescheduled);
@@ -90,6 +93,16 @@ public class AppointmentService implements ManageAppointmentsUseCase {
         if (!professionalQueryPort.existsById(professionalId)) {
             log.warn("Professional not found professionalId={}", professionalId);
             throw new NotFoundException("Professionnel de sante introuvable: " + professionalId);
+        }
+    }
+
+    private void assertCanManageAppointment(UUID actorId, boolean admin, Appointment appointment) {
+        if (admin) {
+            return;
+        }
+        if (!appointment.patientId().equals(actorId)) {
+            log.warn("Unauthorized appointment access actorId={} appointmentId={} ownerId={}", actorId, appointment.id(), appointment.patientId());
+            throw new AccessDeniedException("Vous ne pouvez pas modifier le rendez-vous d'un autre patient.");
         }
     }
 

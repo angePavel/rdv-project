@@ -7,7 +7,8 @@ Application Spring Boot 17 de prise de rendez-vous sante inspiree de Doctolib.
 - Java 17
 - Spring Boot
 - Maven
-- Spring Web / Validation
+- Spring Web / Validation / Security
+- JWT stateless avec refresh token
 - Spring Data JPA + H2
 - Redis pour le cache de recherche
 - Kafka pour les evenements metier
@@ -21,6 +22,7 @@ Le projet suit une approche clean hexagonale :
 - `application` : cas d'usage et ports
 - `infrastructure.adapter.in` : REST
 - `infrastructure.adapter.out` : persistence, cache, messaging
+- `infrastructure.security` : JWT, refresh token, Spring Security, roles
 - `infrastructure.config` : configuration technique et seed de donnees
 
 ## Fonctionnalites presentes
@@ -35,14 +37,71 @@ Le projet suit une approche clean hexagonale :
 - Publication d'evenements Kafka
 - Cache Redis sur les recherches de proximite
 - Gestion d'erreurs centralisee via `ProblemDetail`
+- Authentification JWT
+- Refresh token avec rotation et revocation memoire
+- Endpoint `me` pour l'utilisateur courant
+- Autorisation par roles `PATIENT` et `ADMIN`
+- Protection contre l'usurpation de `patientId`
+- CORS configurable
 
 ## Endpoints
 
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+- `GET /api/v1/auth/me`
 - `GET /api/v1/professionals`
 - `POST /api/v1/appointments`
 - `DELETE /api/v1/appointments/{appointmentId}`
 - `PUT /api/v1/appointments/{appointmentId}/reschedule`
 - `GET /swagger-ui.html`
+
+## Comptes de demo
+
+- `patient1 / patient123`
+- `patient2 / patient456`
+- `admin1 / admin123`
+
+## Exemple de login
+
+```bash
+curl -X POST "http://localhost:8080/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "patient1",
+    "password": "patient123"
+  }'
+```
+
+## Exemple de refresh
+
+```bash
+curl -X POST "http://localhost:8080/api/v1/auth/refresh" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "refreshToken": "<REFRESH_TOKEN>"
+  }'
+```
+
+## Exemple d'appel securise
+
+```bash
+curl -X POST "http://localhost:8080/api/v1/appointments" \
+  -H "Authorization: Bearer <ACCESS_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "professionalId": "11111111-1111-1111-1111-111111111111",
+    "startsAt": "2099-01-01T10:00:00",
+    "endsAt": "2099-01-01T10:30:00"
+  }'
+```
+
+## Exemple de profil courant
+
+```bash
+curl "http://localhost:8080/api/v1/auth/me" \
+  -H "Authorization: Bearer <ACCESS_TOKEN>"
+```
 
 ## Parametres de recherche
 

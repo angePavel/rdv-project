@@ -14,6 +14,8 @@ import com.example.rdv.infrastructure.adapter.in.rest.dto.RescheduleAppointmentR
 import com.example.rdv.infrastructure.adapter.in.rest.dto.SearchProfessionalRequest;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 @Component
 public class RestMapper {
 
@@ -28,18 +30,24 @@ public class RestMapper {
         );
     }
 
-    public ManageAppointmentsUseCase.BookAppointmentCommand toCommand(BookAppointmentRequest request) {
+    public ManageAppointmentsUseCase.BookAppointmentCommand toCommand(BookAppointmentRequest request, UUID patientId) {
         return new ManageAppointmentsUseCase.BookAppointmentCommand(
-                request.patientId(),
+                patientId,
                 request.professionalId(),
                 request.startsAt(),
                 request.endsAt()
         );
     }
 
-    public ManageAppointmentsUseCase.RescheduleAppointmentCommand toCommand(java.util.UUID appointmentId,
-                                                                             RescheduleAppointmentRequest request) {
-        return new ManageAppointmentsUseCase.RescheduleAppointmentCommand(appointmentId, request.startsAt(), request.endsAt());
+    public ManageAppointmentsUseCase.CancelAppointmentCommand toCancelCommand(UUID appointmentId, UUID actorId, boolean admin) {
+        return new ManageAppointmentsUseCase.CancelAppointmentCommand(appointmentId, actorId, admin);
+    }
+
+    public ManageAppointmentsUseCase.RescheduleAppointmentCommand toCommand(UUID appointmentId,
+                                                                             RescheduleAppointmentRequest request,
+                                                                             UUID actorId,
+                                                                             boolean admin) {
+        return new ManageAppointmentsUseCase.RescheduleAppointmentCommand(appointmentId, request.startsAt(), request.endsAt(), actorId, admin);
     }
 
     public AppointmentResponse toResponse(Appointment appointment) {
